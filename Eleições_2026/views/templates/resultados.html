@@ -1,0 +1,161 @@
+{% extends 'layout.html' %}
+{% block body %}
+
+<div class="container mt-5">
+    <h3 class="text-center mb-4">Resultados da Votação</h3>
+    <div id="resultados-conteudo" class="mt-4">
+        <p class="text-muted text-center">Carregando resultados...</p>
+    </div>
+</div>
+
+<style>
+    .cargo-card {
+        border-radius: 12px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        margin-bottom: 2rem;
+        padding: 20px;
+    }
+    .cargo-card h4 {
+        background: #0d6efd;
+        color: #fff;
+        padding: 10px;
+        border-radius: 12px 12px 0 0;
+        margin: 0 0 20px 0;
+        text-align: center;
+    }
+    canvas {
+        max-width: 100%;
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+
+<script>
+async function fetchResultadosData() {
+    const token = localStorage.getItem("token");
+    if (!token) {
+        window.location.href = "/entrar";
+        return;
+    }
+
+    try {
+        const response = await fetch("/resultados_data", {
+            method: "GET",
+            headers: { "Authorization": `Bearer ${token}` }
+        });
+
+        if (response.ok) {
+            const resultados = await response.json();
+            const container = document.getElementById("resultados-conteudo");
+            container.innerHTML = "";
+
+            if (Object.keys(resultados).length === 0) {
+                container.innerHTML = '<p class="text-center text-muted">Ainda não há votos registrados. Volte mais tarde.</p>';
+                return;
+            }
+
+            const imagens = {
+                "12345": "{{ url_for('static', filename='candidatos/george.png') }}",
+                "33333": "{{ url_for('static', filename='candidatos/martin.png') }}",
+                "10169": "{{ url_for('static', filename='candidatos/neymar.png') }}",
+                "22222": "{{ url_for('static', filename='candidatos/bruno.png') }}",
+                "54321": "{{ url_for('static', filename='candidatos/veiodahavan.png') }}",
+                "43276": "{{ url_for('static', filename='candidatos/dionatan.png') }}",
+                "43": "{{ url_for('static', filename='candidatos/joao.png') }}",
+                "25": "{{ url_for('static', filename='candidatos/gusttavolima.png') }}",
+                "13": "{{ url_for('static', filename='candidatos/lula.png') }}",
+                "22": "{{ url_for('static', filename='candidatos/bolsonaro.png') }}"
+            };
+
+            for (const cargo in resultados) {
+                const votosCandidatos = resultados[cargo];
+                const candidatos = Object.keys(votosCandidatos);
+                const votos = Object.values(votosCandidatos);
+
+                const card = document.createElement("div");
+                card.classList.add("cargo-card");
+                card.innerHTML = `<h4>${cargo.toUpperCase()}</h4><canvas id="grafico-${cargo}"></canvas>`;
+                container.appendChild(card);
+
+                const ctx = document.getElementById(`grafico-${cargo}`).getContext("2d");
+
+                new Chart(ctx, {
+                    type: "bar",
+                    data: {
+                        labels: candidatos,
+                        datasets: [{
+                            label: `Votos - ${cargo}`,
+                            data: votos,
+                            backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                            borderColor: 'rgba(13, 110, 253, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'end',
+                                formatter: function(value, context) {
+                                    return value;
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `${context.label}: ${context.raw} votos`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true,
+                             ticks: {
+                               stepSize: 1
+                                }
+                            }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+
+                // Adiciona imagens fixas acima das barras
+                const chart = Chart.getChart(`grafico-${cargo}`);
+                chart.options.animation = {
+                    onComplete: function() {
+                        const meta = chart.getDatasetMeta(0);
+                        meta.data.forEach((bar, index) => {
+                            const imgSrc = imagens[candidatos[index]];
+                            if (!imgSrc) return;
+                            const img = new Image();
+                            img.src = imgSrc;
+
+                            img.onload = function() {
+                                chart.ctx.drawImage(img, bar.x - 20 , bar.y - 15, 75, 150);
+                            }
+                        });
+                    }
+                };
+                chart.update();
+            }
+
+        } else if (response.status === 401) {
+            localStorage.removeItem("token");
+            window.location.href = "/entrar";
+        } else {
+            document.getElementById("resultados-conteudo").innerText = "❌ Não foi possível carregar os resultados.";
+        }
+
+    } catch (error) {
+        localStorage.removeItem("token");
+        window.location.href = "/entrar";
+    }
+}
+
+document.addEventListener("DOMContentLoaded", fetchResultadosData);
+</script>
+
+{% endblock %}

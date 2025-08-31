@@ -1,0 +1,89 @@
+ body {
+      font-family: 'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif, sans-serif;
+      background-color: light-green;
+      margin: 0;
+      padding: 0;
+    }
+
+header {
+    margin-left: -20px;
+    margin-top: -10px;
+    margin-right: -20px;
+    display: flex;
+    background-color: #FFFFFF;
+  }
+header img{
+width: 85px;
+margin-right: 20px;
+}
+  nav ul {
+    list-style: none;
+    display: flex;
+}
+
+nav ul li a {
+
+    text-decoration: none;
+    color: black;
+    margin-left: 20px;
+    font-size: 30px;
+}
+
+a {
+    margin-left: -10px;
+    font-size: 14px;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+footer{
+      background-color: #FFFFFF;
+      color: white;
+      padding: 20px 0;
+      text-align: center;
+}
+    h1 {
+      margin: 0;
+      text-align: center;
+      margin-top: 2vh;
+    }
+
+
+
+form {
+  background-color: #FFFFFF;
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+form label {
+  font-weight: bold;
+}
+
+form input,
+form select,
+form textarea {
+  padding: 6px 8px;
+  border: 1px solid #fffff;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+form button {
+  width: fit-content;
+  padding: 6px 12px;
+  background-color: #eee;
+  border: 1px solid #aaa;
+  cursor: pointer;
+}
+
+form button:hover {
+  background-color: #ddd;
+}
+
+
+

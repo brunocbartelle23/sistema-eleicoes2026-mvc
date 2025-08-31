@@ -1,0 +1,54 @@
+{% extends 'layout.html' %}
+{% block body %}
+
+<div class="container mt-5">
+    <h3>Formulário de registro</h3><hr>
+    <div>
+        <form id="registerForm">
+            <div>
+                <label>Nome:</label>
+                <input type="text" name="username" required>
+            </div>
+            <div>
+                <label>CPF:</label>
+                <input type="number" name="cpf" required>
+            </div>
+            <div>
+                <label>Telefone:</label>
+                <input type="number" name="cellphone_number" required>
+            </div>
+            <div>
+                <label>Data Nascimento:</label>
+                <input type="date" name="data_nascimento" required>
+            </div>
+            <div>
+                <label>Senha:</label>
+                <input type="password" name="password" required>
+            </div>
+            <button type="submit">Registrar</button>
+        </form>
+    </div>
+</div>
+
+<script>
+document.getElementById("registerForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+
+    const response = await fetch("/", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+        alert(data.msg);
+        window.location.href = "/entrar";
+    } else {
+        alert(data.error || "Erro ao registrar!");
+    }
+});
+</script>
+
+{% endblock %}

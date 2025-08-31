@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ELEIÇÕES</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style2.css') }}">
+</head>
+<body>
+    <header>
+        <nav>
+            <ul>
+                <img src="/static/candidatos/logo-tse.png"  alt="Logo" class="logo">
+                <li>
+                    <a href="{{url_for('usuarios.home')}}">VOTAR</a>
+                </li>
+                <li>
+                    <a href="{{url_for('usuarios.registrar')}}">REGISTRAR</a>
+                </li>
+                <li>
+                    <a href="{{url_for('usuarios.entrar')}}">ENTRAR</a>
+                </li>
+                <li>
+                    <a href="{{url_for('usuarios.resultados')}}">RESULTADOS</a>
+                </li>
+                <li id="logout-btn" style="display:none;">
+                    <a href="#" onclick="logout()">LOGOUT</a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+    <div>
+        {% with messages=get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category,message in messages %}
+                    <div>{{message}}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        {% block body %}
+        {% endblock %}
+    </div>
+
+    <script>
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = "{{ url_for('usuarios.entrar') }}";
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const token = localStorage.getItem('token');
+            const logoutBtn = document.getElementById('logout-btn');
+            const entrarLink = document.querySelector('a[href="{{ url_for('usuarios.entrar') }}"]');
+
+            if (token) {
+                logoutBtn.style.display = 'block';
+                entrarLink.style.display = 'none';
+            } else {
+                logoutBtn.style.display = 'none';
+                entrarLink.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

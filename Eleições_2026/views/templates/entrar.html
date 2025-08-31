@@ -1,0 +1,89 @@
+{% extends 'layout.html' %}
+{% block body %}
+<div>
+  <h3>Formulário de login</h3><hr>
+  <div id="login-form-container">
+    <form id="loginForm">
+      <div>
+        <label>CPF:</label>
+        <input type="text" name="cpf" required>
+      </div>
+      <div>
+        <label>Senha:</label>
+        <input type="password" name="password" required>
+      </div>
+      <button type="submit">Entrar</button>
+    </form>
+  </div>
+
+  <div id="otp-form-container" style="display: none;">
+    <form id="otpForm">
+      <p>Um código de verificação foi enviado para o seu telefone.</p>
+      <div>
+        <label>Código:</label>
+        <input type="text" name="otp_code" required>
+      </div>
+      <button type="submit">Verificar Código</button>
+    </form>
+  </div>
+</div>
+
+<script>
+let globalUserId;
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+
+  try {
+    const response = await fetch("/entrar", {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await response.json();
+
+    if (response.ok && data.msg === "success") {
+      globalUserId = data.user_id; // Salva o ID do usuário para a próxima etapa
+      document.getElementById("login-form-container").style.display = 'none';
+      document.getElementById("otp-form-container").style.display = 'block';
+    } else {
+      alert(data.error || "Erro ao entrar!");
+    }
+  } catch (error) {
+    alert("Erro ao conectar com o servidor.");
+  }
+});
+
+document.getElementById("otpForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const formData = new FormData(e.target);
+  const otp_code = formData.get('otp_code');
+
+  try {
+    const response = await fetch("/verificar_otp", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        user_id: globalUserId,
+        otp_code: otp_code
+      })
+    });
+
+    const data = await response.json();
+
+    if (response.ok) {
+      localStorage.setItem("token", data.access_token);
+      window.location.href = "/home";
+    } else {
+      alert(data.error || "Erro na verificação do código!");
+    }
+  } catch (error) {
+    alert("Erro ao verificar o código.");
+  }
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,245 @@
+{% extends 'layout.html' %}
+{% block body %}
+
+<div class="urna">
+  <div class="tela">
+    <h2>Simulador de Votação</h2>
+    <p id="cargo">Cargo: Deputado Estadual</p>
+    <div id="display-voto" class="display">_ _ _ _ _</div>
+    <img id="foto-candidato" src="{{ url_for('static', filename='candidatos/tse.png') }}"
+         alt="Foto do candidato" style="width:120px;height:120px;display:block;margin:10px auto;">
+    <p id="nome-candidato">---</p>
+    <p id="mensagem"></p>
+    <h4 id="welcome-message"></h4>
+  </div>
+
+  <div class="teclado">
+    <div class="linha">
+      <button class="num" data-num="1">1</button>
+      <button class="num" data-num="2">2</button>
+      <button class="num" data-num="3">3</button>
+    </div>
+    <div class="linha">
+      <button class="num" data-num="4">4</button>
+      <button class="num" data-num="5">5</button>
+      <button class="num" data-num="6">6</button>
+    </div>
+    <div class="linha">
+      <button class="num" data-num="7">7</button>
+      <button class="num" data-num="8">8</button>
+      <button class="num" data-num="9">9</button>
+    </div>
+    <div class="linha">
+      <button class="num" data-num="0">0</button>
+    </div>
+    <div class="linha botoes-funcionais">
+      <button id="branco">BRANCO</button>
+      <button id="corrige">CORRIGE</button>
+      <button id="confirma">CONFIRMA</button>
+      <audio id="audiovoto" src="{{ url_for('static', filename='sons/voto.mp3') }}"></audio>
+      <audio id="audiofim" src="{{ url_for('static', filename='sons/confirmacao.mp3') }}"></audio>
+    </div>
+  </div>
+</div>
+
+<style>
+
+/* Urna */
+.urna { display:flex; gap:20px; margin-top:30px; padding:20px; background:#f2f2f2; border-radius:12px; box-shadow:0px 0px 8px rgba(0,0,0,0.2); }
+.tela { flex:1; background:white; padding:15px; border-radius:8px; min-width:200px; text-align:center; }
+.display { font-size:2em; font-weight:bold; background:#ddd; padding:10px; margin:10px 0; }
+.teclado { display:flex; flex-direction:column; gap:10px; margin-left:20px; }
+.teclado .linha { display:flex; justify-content:center; gap:10px; }
+.teclado button { padding:15px 20px; font-size:18px; border-radius:6px; border:none; cursor:pointer; }
+.teclado button.num { background:#333; color:white; }
+#branco { background:white; border:2px solid #000; }
+#corrige { background:orange; color:black; }
+#confirma { background:green; color:white; }
+</style>
+
+<script>
+// Função para buscar dados do usuário na rota protegida
+async function fetchUserData() {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    window.location.href = "/entrar";
+    return;
+  }
+  try {
+    const response = await fetch("/user_data", {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${token}`
+      }
+    });
+    if (response.ok) {
+      const userData = await response.json();
+      document.getElementById("welcome-message").innerText = `Bem-vindo, ${userData.username}!`;
+    } else if (response.status === 401) {
+      console.error("Token inválido ou expirado.");
+      localStorage.removeItem("token");
+      window.location.href = "/entrar";
+    } else {
+      console.error("Erro ao carregar dados do usuário.");
+    }
+  } catch (error) {
+    console.error("Erro na requisição:", error);
+    localStorage.removeItem("token");
+    window.location.href = "/entrar";
+  }
+}
+
+// Lógica da urna
+const audiovoto = document.getElementById('audiovoto');
+const audiofim = document.getElementById('audiofim');
+
+const candidatos = {
+    'Deputado Estadual':
+    { '12345': { nome: 'George, o Curioso', foto: '{{ url_for("static", filename="candidatos/george.png") }}' },
+    '33333': { nome: 'Martin Luther King', foto: '{{ url_for("static", filename="candidatos/martin.png") }}' },
+    '10169': { nome: 'Neymar Jr.', foto: '{{ url_for("static", filename="candidatos/neymar.png") }}' }
+
+    },
+    'Deputado Federal':
+    { '54321': { nome: 'Luciano Hang (Véio da Havan)', foto: '{{ url_for("static", filename="candidatos/veiodahavan.png") }}' },
+    '22222': { nome: 'Bruno Campeol', foto: '{{ url_for("static", filename="candidatos/bruno.png") }}' },
+    '43276': { nome: 'Dionatan Pimentel', foto: '{{ url_for("static", filename="candidatos/dionatan.png") }}' }
+
+   },
+    'Senador':
+    { '43': { nome: 'João Marmentini', foto: '{{ url_for("static", filename="candidatos/joao.png") }}' },
+    '25': { nome: 'Gusttavo Lima', foto: '{{ url_for("static", filename="candidatos/gusttavolima.png") }}' }
+    },
+    'Presidente':
+    { '13': { nome: 'Luiz Inácio Lula da Silva', foto: '{{ url_for("static", filename="candidatos/lula.png") }}' },
+    '22': { nome: 'Jair Messias Bolsonaro', foto: '{{ url_for("static", filename="candidatos/bolsonaro.png") }}' }
+
+    }
+};
+
+const digitosPorCargo = {'Deputado Estadual': 5, 'Deputado Federal': 5, 'Senador': 2, 'Presidente': 2};
+
+const etapas = ['Deputado Estadual', 'Deputado Federal', 'Senador', 'Presidente'];
+let etapaIndex = 0;
+let voto = '';
+
+function atualizarTela() {
+  const cargoAtual = etapas[etapaIndex];
+  document.getElementById('cargo').innerText = `Cargo: ${cargoAtual}`;
+  const digitosNecessarios = digitosPorCargo[cargoAtual];
+
+  let displayHTML = '';
+  for (let i = 0; i < digitosNecessarios; i++) {
+    displayHTML += voto[i] ? voto[i] : '_';
+    displayHTML += ' ';
+  }
+  document.getElementById('display-voto').innerText = displayHTML;
+
+  const img = document.getElementById('foto-candidato');
+  const nome = document.getElementById('nome-candidato');
+
+  if (voto === 'BRANCO') {
+    img.src = '{{ url_for("static", filename="candidatos/nulo.png") }}';
+    nome.innerText = 'VOTO EM BRANCO';
+    document.getElementById('mensagem').innerText = '';
+  } else if (voto.length === digitosNecessarios && candidatos[cargoAtual][voto]) {
+    const candidato = candidatos[cargoAtual][voto];
+    img.src = candidato.foto;
+    nome.innerText = candidato.nome;
+    document.getElementById('mensagem').innerText = '';
+  } else if (voto.length === digitosNecessarios && !candidatos[cargoAtual][voto]) {
+    img.src = '{{ url_for("static", filename="candidatos/nulo.png") }}';
+    nome.innerText = 'NULO';
+    document.getElementById('mensagem').innerText = '';
+  } else {
+    img.src = '{{ url_for("static", filename="candidatos/tse.png") }}';
+    nome.innerText = '---';
+    document.getElementById('mensagem').innerText = '';
+  }
+}
+
+document.querySelectorAll('.num').forEach(btn => {
+  btn.onclick = () => {
+    const digitosNecessarios = digitosPorCargo[etapas[etapaIndex]];
+    if (voto.length < digitosNecessarios) {
+      voto += btn.dataset.num;
+      atualizarTela();
+    }
+  }
+});
+
+document.getElementById('corrige').onclick = () => { voto = ''; atualizarTela(); }
+document.getElementById('branco').onclick = () => { voto = 'BRANCO'; atualizarTela(); }
+
+document.getElementById('confirma').onclick = async () => {
+    const cargoAtual = etapas[etapaIndex];
+    const digitosNecessarios = digitosPorCargo[cargoAtual];
+    let votoParaEnviar = voto;
+
+    if (voto === '' || (voto !== 'BRANCO' && voto.length !== digitosNecessarios)) {
+        alert("Por favor, digite o número completo do seu candidato ou vote em branco.");
+        return;
+    }
+
+    if (voto !== 'BRANCO' && !candidatos[cargoAtual][voto]) {
+        if (!confirm("O seu voto é para NULO. Deseja confirmar?")) {
+            return;
+        }
+        votoParaEnviar = "NULO"; // Altera o voto para "NULO" se for um voto nulo
+    }
+
+    const token = localStorage.getItem("token");
+
+    try {
+        const response = await fetch("/votar", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({ candidato: votoParaEnviar, cargo: cargoAtual })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            audiovoto.currentTime = 0;
+            audiovoto.play();
+            alert(data.msg);
+
+            if (etapaIndex + 1 < etapas.length) {
+                etapaIndex++;
+                voto = '';
+                setTimeout(() => {
+                    atualizarTela();
+                }, 500);
+            } else {
+                audiofim.currentTime = 0;
+                audiofim.play();
+                document.getElementById('mensagem').innerText = 'FIM — VOTOU!';
+                setTimeout(() => {
+                    alert('Fim da votação!');
+                    window.location.href = "{{ url_for('usuarios.resultados') }}";
+                }, 1000);
+            }
+        } else {
+            alert(data.msg || "Ocorreu um erro ao registrar seu voto.");
+        }
+    } catch (error) {
+        console.error("Erro na requisição de voto:", error);
+        alert("Ocorreu um erro ao registrar seu voto.");
+    }
+};
+
+// Chama a função de verificação ao carregar a página
+document.addEventListener("DOMContentLoaded", () => {
+  fetchUserData();
+  atualizarTela();
+});
+</script>
+
+<footer>
+  <h2>TSE - Todos os direitos reservados.</h2>
+</footer>
+
+{% endblock %}
